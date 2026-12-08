@@ -94,6 +94,27 @@ and that anyone can verify a withdrawal against.
 - **Fees.** 2 % on a buy. A sell costs 4 % one tick after the buy, falling to
   zero after 40 ticks, so quick flips pay and patient holders do not.
 
+## Research
+
+The mechanism grew out of the research on markets that pay without an
+oracle. These papers are its foundation:
+
+- Srinivasan, Karger, Chen. [*Self-Resolving Prediction Markets for
+  Unverifiable Outcomes*](https://arxiv.org/abs/2306.04305). arXiv, 2023.
+  Markets for questions nobody can check, closed at a random moment.
+- Hossain, Andrade, Zang, Chen. [*Evidence
+  Markets*](https://arxiv.org/abs/2606.07434). arXiv, 2026. An LMSR market
+  that settles itself from the evidence traders bring.
+- Chen, Liu, Wang. [*Randomized Wagering
+  Mechanisms*](https://arxiv.org/abs/1809.04136). AAAI, 2019. Randomness
+  as the tool that lets a self-financed market pay honest forecasters.
+- Chen, Kash, Ruberry, Shnayder. [*Decision Markets With Good
+  Incentives*](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/wine11-decision-markets.pdf).
+  WINE, 2011. When a market's prices give traders a reason to be honest.
+- Chen, Kash. [*Information Elicitation for Decision
+  Making*](https://bpb-us-e1.wpmucdn.com/sites.harvard.edu/dist/b/845/files/2025/01/decisionrules.pdf).
+  AAMAS, 2011. The groundwork for the paper above.
+
 ## Architecture
 
 <img src="docs/assets/arch.png" alt="Architecture: the web client and wallet talk to the server (api, worker running ticks on LS-LMSR, the ledger that is the only source of the root, and a signer that holds every server key). The server publishes the root to the Solana program r8_stochastic (Anchor 1.1.2, SBPF v3; Vault, Config, Listing; 9 instructions) and indexes its events." width="100%">

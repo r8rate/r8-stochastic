@@ -61,7 +61,7 @@ and that anyone can verify a withdrawal against.
 
 ## The mechanism
 
-<img src="docs/assets/tick.png" alt="One tick, every 10 seconds: orders are collected; a close draw runs only on a tick with buys, p = min(1/20, ¾·F/P); a settlement draw fires with chance 1/8; sells then buys clear on LS-LMSR and the rating takes one step. Below: the settlement pays by shares × odds; the rating steps ΔR = I·min(F/2V₀, 1/50) with I = 2T−1; draws are HMAC-SHA256 of a committed seed." width="100%">
+<img src="docs/assets/tick.png" alt="One tick, every 10 seconds: orders are collected; a close draw runs only on a tick with buys, p = min(1/20, ¾·F/P); a settlement draw fires with chance 1/8; sells then buys clear on LS-LMSR and the rating takes one step. Below: the settlement pays by shares × odds; the rating steps ΔR = I·min(F/2V₀, 1/50) with I = 2T−1; draws come from a CSPRNG, with drand next." width="100%">
 
 - **LS-LMSR market maker.** The price of a side is the derivative of a
   liquidity-sensitive LMSR cost function, so depth grows with the money in the
@@ -82,11 +82,12 @@ and that anyone can verify a withdrawal against.
   shares × odds, with no fee, and freezes the rating. Because `¾ + 1/20 < 1`,
   buying just to force a close loses money on average; a quiet market never
   closes.
-- **Provably fair draws.** Each roll is `HMAC-SHA256(seed, market | tick |
-  kind | counter)`, rejection-sampled to an exactly uniform number. Only
-  `SHA-256(seed)` is public while the market runs; the revealed seed lets
-  anyone recompute every roll. Next step: the drand beacon, so that nobody,
-  the operator included, knows a roll in advance.
+- **Draws nobody can time.** The server rolls each draw from the system
+  CSPRNG inside the tick, after the orders are in. The reference engine
+  already makes draws verifiable: each roll is `HMAC-SHA256(seed, market |
+  tick | kind | counter)`, rejection-sampled to an exactly uniform number,
+  with only `SHA-256(seed)` public until the reveal. Next step: the drand
+  beacon, so that nobody, the operator included, knows a roll in advance.
 - **Exact money.** Money in integer atoms of 10⁻¹², shares as exact rationals,
   odds and draws in fixed point; the ledger checks on every tick that free +
   reserved + pool + fees = deposits − withdrawals.
@@ -102,6 +103,22 @@ order and a transaction per tick, which a Solana program cannot afford
 (ADR-0001, *Rejected*). So the server runs every market, and the program does
 the one thing that must be trustworthy: hold the money and pay each receiver
 exactly what the published root says, once.
+
+### The service
+
+<img src="docs/assets/server.png" alt="How the service runs. Browser: the web app (trader page, backoffice) and the wallet (Privy embedded or your own), which signs deposits and claims. Server on Railway: api, the only public domain (Hono, oRPC, OpenAPI); signer on the private network, which holds the operator and fee-payer keys, rebuilds the root from the ledger and publishes it, and co-signs for api; worker with no port, which runs the ticks on the D+ v5 math, the indexer, rates, claims and sent transactions, one leader per role; PostgreSQL, the ledger, one login per process; migrate, a job that runs first on each deploy. Solana: the r8_stochastic program sends events to the worker's indexer. Services: Privy, Jupiter." width="100%">
+
+| Process | What it does | What it may touch |
+| --- | --- | --- |
+| **api** | Serves the page and the API (Hono, oRPC). Takes sign-ins and orders. Its public reads are one contract with an OpenAPI document. | The only public domain. No key. Its own database login. |
+| **worker** | Runs every tick on the D+ v5 market math, indexes the program's events into the ledger, and keeps rates, claims and sent transactions. Each role has one leader: a Postgres row with a fencing token. | No port, no key. Its own database login. |
+| **signer** | Rebuilds each balance root from the ledger and publishes it with the operator key. Co-signs deposits and claims of embedded wallets as the fee payer. | The private network only. The only process with a server key. |
+| **PostgreSQL** | The ledger: balances, markets, requests. Every write is serializable. | No public network. Each process connects as its own login, with only the grants it uses. |
+| **migrate** | Runs first on each deploy, owns the schema, makes the three logins. | The only holder of the owner's URL. |
+
+CI builds one image per process on `main`. A person starts each deploy. The
+treasury key is in the owner's wallet: no process of the server holds a key
+that holds money.
 
 ### The balance root
 

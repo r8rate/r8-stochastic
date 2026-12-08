@@ -1,0 +1,14 @@
+node_modules/
+# Build output, and the ONLY place a program keypair may sit
+# (`target/deploy/*-keypair.json`). No keypair lives in a tracked path.
+target/
+.anchor/
+dist/
+test-ledger/
+*.log
+
+# Harness-managed worktrees (EnterWorktree) — never part of the tree itself.
+.claude/worktrees/
+.claude/settings.local.json
+.vscode/
+.env

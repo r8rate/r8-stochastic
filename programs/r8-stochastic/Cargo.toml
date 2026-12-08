@@ -1,0 +1,61 @@
+[package]
+name = "r8-stochastic"
+version = "0.1.0"
+description = "R8 Stochastic: the Vault that holds receivers' money and pays against the operator's balance root"
+edition.workspace = true
+rust-version.workspace = true
+# Unpublished: `cargo deny check licenses` skips it via `[licenses.private]`.
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "r8_stochastic"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+# Selects the devnet program id in `declare_id!`; default = the mainnet arm.
+devnet = []
+
+[dependencies]
+# `event-cpi` gates `#[event_cpi]` and `emit_cpi!` — without it the macro does
+# not compile. `init-if-needed` lets `withdraw` create the receiver's associated
+# token account and paid record on the first withdrawal (ADR-0005). Neither is
+# closed by this smart contract, so the paid record is never reinitialised over
+# a live value; a receiver who closes their own token account loses nothing when
+# it is re-created empty.
+anchor-lang = { workspace = true, features = ["event-cpi", "init-if-needed"] }
+# `token_2022` reads a listed mint's extensions (the admission) and types the
+# Vault's token accounts under either token program (`token_interface`).
+# `associated_token` derives and creates the receiver's associated token account
+# `withdraw` pays into (ADR-0005 §3).
+anchor-spl = { workspace = true, features = ["token_2022", "associated_token"] }
+# The `.security.txt` block. Reached only from `src/security.rs`, which is
+# itself gated on `not(feature = "no-entrypoint")`.
+solana-security-txt = { workspace = true }
+# sha256 for the balance root (`src/balance_root.rs`): the `sol_sha256` syscall
+# on SBF.
+solana-sha256-hasher = { workspace = true }
+
+# Host builds only (native tests, tests-svm): a software sha256, so that SBF
+# does not compile `sha2` on this crate's account.
+[target.'cfg(not(target_os = "solana"))'.dependencies]
+solana-sha256-hasher = { workspace = true, features = ["sha2"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
+
+# Binds only when clippy runs: `scripts/gate.sh clippy`.
+[lints.clippy]
+arithmetic_side_effects = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+cast_possible_truncation = "deny"
+panic = "deny"

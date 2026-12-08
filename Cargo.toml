@@ -1,0 +1,68 @@
+[workspace]
+members = ["programs/r8-stochastic"]
+# `tests-svm` is EXCLUDED, not a member, and the reason is measured rather than
+# stylistic. Cargo unifies one version per semver range across everything it
+# resolves together, so a workspace member can move a version INSIDE the
+# program's own tree even when nothing depends on that member. Measured in
+# r8-contracts, the repo this layout comes from: litesvm 0.15.2 requires
+# `solana-short-vec ~3.2.2`, which downgraded the program's `solana-short-vec`
+# 3.3.0 -> 3.2.2 (it sits in solana-message) and changed the deployed `.so`
+# from sha256 e99f8bfa... to 745952cf... . A test crate must not be able to
+# move the deployed artifact of a program that ships a reproducible build.
+# Excluding it gives `tests-svm` its own Cargo.lock and leaves this one — and
+# the `.so` — untouched. The cost is the invocation: the harness runs as
+# `cargo nextest run --manifest-path tests-svm/Cargo.toml`, not `-p tests-svm`.
+exclude = ["tests-svm"]
+resolver = "2"
+
+[workspace.dependencies]
+# The framework, pinned by Anchor.toml's `anchor_version`. `event-cpi` is
+# requested by the program crate, not here: `emit_cpi!` does not compile
+# without it.
+anchor-lang = "1.1.2"
+# Typed SPL wrappers. `default-features = false` so every module is named
+# rather than inherited; the program crate adds `token_2022`, which it needs to
+# read a Token-2022 mint's extensions and to hold a Vault under either token
+# program. `token` stays here because Anchor's `init` of a token account names
+# `anchor_spl::token::TokenAccount::LEN` for a classic mint.
+anchor-spl = { version = "1.1.2", default-features = false, features = [
+    "token",
+] }
+# `security_txt!`. Default features are EMPTY — `parser`/`thiserror`/`memchr`
+# are opt-in and stay off, so this adds zero transitive crates to the program's
+# tree and cannot move any other version through unification. The macro emits
+# one `#[no_mangle] pub static &str`; it is a PROGRAM dependency, not a
+# dev-dependency, because the string has to be inside the deployed `.so`.
+solana-security-txt = { version = "1.1.3", default-features = false }
+# sha256 for the balance root (ADR-0003): `hashv` is the `sol_sha256` syscall
+# on SBF. anchor-lang 1.1.2 re-exports no hash. Already in the program's tree
+# at this version (through solana-address), so adding it moves no version. The
+# program crate enables `sha2` for host builds only.
+solana-sha256-hasher = { version = "3.1.0", default-features = false }
+
+[workspace.package]
+edition = "2021"
+# A floor, not a pin, and a ceiling for every toolchain that builds this
+# crate: a higher workspace rust-version makes cargo refuse to build it. The
+# .so is built by scripts/build-program.sh with cargo-build-sbf 4.3.0 and its
+# default platform-tools v1.57, rustc 1.95.0 (ADR-0010); anchor-cli 1.1.2's
+# `anchor build` pins v1.52 (rustc 1.89.0-dev, no sbpfv3 sysroot) and is no
+# longer the build. Local dev and `anchor idl build` run on 1.93 via
+# rust-toolchain.toml.
+rust-version = "1.89.0"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+
+[profile.release.build-override]
+opt-level = 3
+incremental = false
+codegen-units = 1
+
+[profile.test]
+# Optimisation only. `debug-assertions` and `overflow-checks` both stay on
+# (dev-profile default); `[profile.release]` above is untouched, so the
+# SBF/release build does not move.
+opt-level = 3

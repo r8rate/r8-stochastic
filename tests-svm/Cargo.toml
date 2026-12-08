@@ -1,0 +1,79 @@
+# Empty on purpose: this stops cargo's ancestor walk here instead of letting it
+# climb into an enclosing checkout's root manifest (a worktree under
+# `.claude/worktrees/` sits inside the main checkout's tree). It STRENGTHENS the
+# `[workspace] exclude` in the root Cargo.toml, not replaces it — that exclusion
+# is still what keeps this crate's versions out of the program's dependency
+# tree.
+[workspace]
+
+[package]
+name = "tests-svm"
+version = "0.1.0"
+description = "The Rust LiteSVM harness — instruction-layer tests for the r8-stochastic program"
+edition = "2021"
+rust-version = "1.89.0"
+# Test-only, and EXCLUDED from the root workspace so that it cannot move a
+# version inside the program's own dependency tree — see the comment on
+# `[workspace] exclude` in the root Cargo.toml. It therefore carries its own
+# Cargo.lock and declares its own versions instead of inheriting workspace ones.
+publish = false
+
+# Optimisation only; overflow checks and debug assertions stay on (the test
+# profile's default). The program `.so` is built by `scripts/build-program.sh`
+# for SBF and is unaffected.
+[profile.test]
+opt-level = 3
+
+[dependencies]
+# The program under test, linked for its NUMBERS: seeds, account layouts, error
+# codes, event structs and the generated `accounts`/`instruction` metadata.
+# Nothing in this crate re-types any of them.
+r8-stochastic = { path = "../programs/r8-stochastic" }
+# The SAME version the root workspace pins, so the host build of `r8-stochastic` this
+# crate links is the code the SBF build compiles.
+anchor-lang = "1.1.2"
+# The token programs' ids and layouts, Token-2022's extension types and the
+# associated token account derivation: the mint fixtures are written with them,
+# the Vault is read back through them and a receiver's destination is derived.
+# The SAME version and features the program crate declares.
+anchor-spl = { version = "1.1.2", default-features = false, features = [
+    "token",
+    "token_2022",
+    "associated_token",
+] }
+# Measures a signed transaction's wire size (`harness::signed_v0`), and encodes
+# the `ProgramData` header the initialisation cases write
+# (`client::program_data_bytes`) — the same wire format `Account<'info,
+# ProgramData>` decodes.
+bincode = "1"
+# The harness: the agave 4.2 crate line, mainnet feature set by default. It
+# resolves standalone, in this crate's own lock. It stays out of the root
+# workspace because membership would unify its solana versions into the
+# program's tree and can move the deployed `.so` — see the root Cargo.toml.
+litesvm = "0.16"
+# Reads `target/idl/r8_stochastic.json` for the build-configuration gate.
+serde_json = "1.0"
+# The GRANULAR solana crates, named one by one instead of the `solana-sdk`
+# meta-crate. Measured in r8-contracts: `solana-sdk = "2.2"` with default
+# features resolved 590 packages against the program's 237 and carried four of
+# the five advisory-affected crates of that lock.
+#
+# These are litesvm 0.16's versions, so they unify with the harness's own
+# copies. Its `Address` is the one anchor-lang 1.1.2 uses, so one `Pubkey`
+# type crosses the harness, the builders and the program crate.
+solana-account = "4.3"
+# `withdraw_limits` writes an address lookup table account and measures a
+# transaction against the packet limit. litesvm 0.16's own versions and
+# features, so both unify with the copies it already resolves.
+solana-address-lookup-table-interface = { version = "~3.1.0", features = ["bincode"] }
+solana-compute-budget-interface = { version = "3.0", features = ["borsh"] }
+solana-instruction = { version = "3.4", features = ["std"] }
+solana-keypair = { version = "3.1", features = ["seed-derivable"] }
+solana-message = "4.4"
+solana-native-token = "3.0"
+solana-packet = "4.2"
+solana-pubkey = "4.2"
+solana-signer = "3.0"
+# `serde`: `signed_v0` bincode-encodes a transaction to measure it.
+solana-transaction = { version = "4.1", features = ["serde"] }
+solana-transaction-error = "3.3"

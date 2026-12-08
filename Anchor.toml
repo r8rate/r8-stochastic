@@ -1,0 +1,37 @@
+skip_local_validator = true
+
+[workspace]
+members = ["programs/r8-stochastic"]
+
+[toolchain]
+anchor_version = "1.1.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+# Two addresses, one per build. The default build carries the id a mainnet
+# deploy would answer at; `--features devnet` carries the devnet id. The
+# authority on both is `declare_id!` in programs/r8-stochastic/src/lib.rs — these
+# lines are duplicates, and each must agree with its arm there.
+#
+# Both ids are the owner's (ADR-0008). Their keypairs sit in the gitignored
+# `target/deploy/`, backed up by the owner outside the repository, and are
+# never committed.
+[programs.localnet]
+r8_stochastic = "9QgzNNyDtxtjdB526LPimHFyzHbHA495wwR4h1K2nSN7"
+
+[programs.mainnet]
+r8_stochastic = "9QgzNNyDtxtjdB526LPimHFyzHbHA495wwR4h1K2nSN7"
+
+[programs.devnet]
+r8_stochastic = "GLEn8B6uvXEZ7bbY2qARSDafjmqD52SJVUNy3BvPaJjt"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]

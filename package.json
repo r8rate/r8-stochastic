@@ -1,0 +1,30 @@
+{
+  "name": "r8-stochastic-contracts",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=23"
+  },
+  "//": "Node >= 23 is a measured floor, not a preference: the prebuilt LiteSVM addon aborts the process under older ABIs (docs/agents/build-and-test.md).",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:program": "vitest run --config vitest.program.config.ts",
+    "sdk:generate": "tsx scripts/genSdkArtifacts.ts",
+    "sdk:check": "tsx scripts/genSdkArtifacts.ts --check",
+    "sdk:client": "tsx scripts/genSdkClient.ts",
+    "sdk:client:check": "tsx scripts/genSdkClient.ts --check"
+  },
+  "devDependencies": {
+    "@codama/nodes-from-anchor": "^1.5.5",
+    "@codama/renderers-js": "^2.4.0",
+    "@noble/hashes": "^2.3.0",
+    "@solana/kit": "^8.0.0",
+    "@types/node": "^26.1.2",
+    "codama": "^1.10.2",
+    "litesvm": "^1.4.1",
+    "tsx": "^4.23.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  }
+}

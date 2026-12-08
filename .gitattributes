@@ -1,0 +1,5 @@
+# Generator output. Reproduced by `npm run sdk:check` and
+# `npm run sdk:client:check`, gated in the PR and release workflows, never
+# hand-edited. Marking it collapses these files in a diff so a reviewer meets
+# the hand-written half first.
+sdk/generated/** linguist-generated=true

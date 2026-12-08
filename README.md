@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/banner.png" alt="r8[rate]: stochastic rating markets" width="100%">
+<img src="docs/assets/banner.png" alt="r8[rate]: Predict Rating And Earn" width="100%">
 
-<h3>Predict where a rating goes. Get paid at random, long before it ends.</h3>
+<h3>Self-Resolving Prediction Markets On People And AI</h3>
 
 <a href="#how-it-works"><img src="docs/assets/btn-how.png" alt="How it works" height="44"></a>
 <a href="docs/SECURITY.md"><img src="docs/assets/btn-security.png" alt="Security" height="44"></a>
@@ -45,23 +45,23 @@ and that anyone can verify a withdrawal against.
 
 ## How it works
 
-<img src="docs/assets/steps.png" alt="Four steps. 1 Deposit (on-chain): USDC goes into the Vault of the program. 2 Predict (server): buy UP or DOWN; a 10 s tick clears the batch on LS-LMSR. 3 Random payouts (server): a 1-in-8 draw pays part of the pool to every lot by shares × odds. 4 Withdraw (on-chain): a Merkle proof against the published root pays your own token account." width="100%">
+<img src="docs/assets/how-it-works.gif" alt="Three steps, animated. 1 Predict rating: pick who will move, predict where. 2 Choose a side: UP if higher, DOWN if lower. 3 Get payout: right call, you get paid." width="100%">
 
-1. **Deposit.** Send USDC (or any listed mint) to the program's Vault. Anyone
-   can deposit for any receiver, and the program credits what the Vault
-   actually received.
-2. **Predict.** Pick a rating card and buy UP or DOWN. Your order waits for the
-   next tick, then clears with every other order of that tick.
-3. **Get paid.** Settlements pay you while the market runs, and a closure pays
-   out the whole pool. You can also sell at any tick, or set a rating mark at
-   which your lot sells itself.
-4. **Withdraw.** The server publishes a new balance root. A Merkle proof of
-   your balance pays your own token account. Nobody else can be the
-   destination.
+1. **Predict rating.** Pick a rating card: a person, a project or an AI model.
+   Its rating has no bounds and moves only with the money traders put behind
+   each side.
+2. **Choose a side.** Buy UP if you think the rating goes higher, DOWN if
+   lower. You pay in USDC (or any listed mint) deposited to the program's
+   Vault. Your order waits for the next tick, then clears with every other
+   order of that tick.
+3. **Get payout.** Stochastic settlements pay every holder while the market runs,
+   by shares times the odds of their side, so the side that called it right
+   gets more. A closure pays out the whole pool. You can also sell at any tick,
+   and withdraw with a Merkle proof that pays only your own token account.
 
 ## The mechanism
 
-<img src="docs/assets/tick.png" alt="One tick, every 10 seconds: orders are collected; a close draw runs only on a tick with buys, p = min(1/20, ¾·F/P); a settlement draw fires with chance 1/8; sells then buys clear on LS-LMSR and the rating takes one step. Below: the settlement pays by shares × odds; the rating steps ΔR = I·min(F/2V₀, 1/50) with I = 2T−1; draws come from a CSPRNG, with drand next." width="100%">
+<img src="docs/assets/market-example.gif" alt="A market on Sam Altman, animated. You buy UP at 0.23 while the rating is −14.46. As UP buys outweigh DOWN buys, the rating climbs to +38.47 and UP odds rise to 0.81. The market closes: one UP share pays $0.81, one DOWN share $0.19, and your $100 on UP is paid $352." width="100%">
 
 - **LS-LMSR market maker.** The price of a side is the derivative of a
   liquidity-sensitive LMSR cost function, so depth grows with the money in the
@@ -77,6 +77,9 @@ and that anyone can verify a withdrawal against.
   by at most 2 % and pays the released cash to every open lot by its shares
   times the odds of its side. It is funded by at most half of that tick's fees:
   a quiet tick pays nothing.
+
+<img src="docs/assets/ticks-closure.gif" alt="Ticks and market resolution, animated. A tick with no buys runs no check. Every tick with buys runs a stochastic close check, and bigger buys give a higher chance to close. When the check hits, the market closes and the pool goes to the holders." width="100%">
+
 - **Closure drawn on fees.** Only a tick with buys can close a market, with
   chance `min(1/20, ¾ · F/P)`. Closure pays the whole pool to every lot by
   shares × odds, with no fee, and freezes the rating. Because `¾ + 1/20 < 1`,
@@ -93,6 +96,8 @@ and that anyone can verify a withdrawal against.
   reserved + pool + fees = deposits − withdrawals.
 - **Fees.** 2 % on a buy. A sell costs 4 % one tick after the buy, falling to
   zero after 40 ticks, so quick flips pay and patient holders do not.
+
+<img src="docs/assets/tick.png" alt="One tick, every 10 seconds: orders are collected; a close draw runs only on a tick with buys, p = min(1/20, ¾·F/P); a settlement draw fires with chance 1/8; sells then buys clear on LS-LMSR and the rating takes one step. Below: the settlement pays by shares × odds; the rating steps ΔR = I·min(F/2V₀, 1/50) with I = 2T−1; draws come from a CSPRNG, with drand next." width="100%">
 
 ## Research
 
@@ -334,5 +339,5 @@ GLOSSARY.md        the domain terms
 <div align="center">
 <img src="docs/assets/r8-icon.png" alt="r8" width="64" height="64">
 <br>
-<sub>Built on Solana · <a href="https://r8rate.com">r8rate.com</a> · <a href="https://x.com/r8rate">@r8rate</a></sub>
+<sub>Built on Solana · <a href="https://r8rate.dev">r8rate.dev</a> · <a href="https://x.com/r8rate">@r8rate</a></sub>
 </div>

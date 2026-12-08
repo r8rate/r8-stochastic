@@ -96,7 +96,7 @@ and that anyone can verify a withdrawal against.
 
 ## Architecture
 
-<img src="docs/assets/arch.png" alt="Architecture: the web client and wallet talk to the server (api, worker running ticks on LS-LMSR, the ledger in Postgres that is the only source of the root, and a signer that holds every server key). The server publishes the root to the Solana program r8_stochastic (Anchor 1.1.2, SBPF v3; Vault, Config, Listing; 9 instructions) and indexes its events." width="100%">
+<img src="docs/assets/arch.png" alt="Architecture: the web client and wallet talk to the server (api, worker running ticks on LS-LMSR, the ledger that is the only source of the root, and a signer that holds every server key). The server publishes the root to the Solana program r8_stochastic (Anchor 1.1.2, SBPF v3; Vault, Config, Listing; 9 instructions) and indexes its events." width="100%">
 
 **Math off-chain, money on-chain.** LS-LMSR needs `exp` and `ln` on every
 order and a transaction per tick, which a Solana program cannot afford
@@ -106,19 +106,16 @@ exactly what the published root says, once.
 
 ### The service
 
-<img src="docs/assets/server.png" alt="How the service runs. Browser: the web app (trader page, backoffice) and the wallet (Privy embedded or your own), which signs deposits and claims. Server on Railway: api, the only public domain (Hono, oRPC, OpenAPI); signer on the private network, which holds the operator and fee-payer keys, rebuilds the root from the ledger and publishes it, and co-signs for api; worker with no port, which runs the ticks on the D+ v5 math, the indexer, rates, claims and sent transactions, one leader per role; PostgreSQL, the ledger, one login per process; migrate, a job that runs first on each deploy. Solana: the r8_stochastic program sends events to the worker's indexer. Services: Privy, Jupiter." width="100%">
+<img src="docs/assets/server.png" alt="How the service runs. Browser: the web app and the wallet, which signs deposits and claims. Server: api, the only public part; signer on the private network, the only process with keys, which publishes the root; worker, which runs the ticks and reads the program's events; a database with the ledger. Solana: the r8_stochastic program. Services: Privy for sign-in, Jupiter for rates." width="100%">
 
-| Process | What it does | What it may touch |
-| --- | --- | --- |
-| **api** | Serves the page and the API (Hono, oRPC). Takes sign-ins and orders. Its public reads are one contract with an OpenAPI document. | The only public domain. No key. Its own database login. |
-| **worker** | Runs every tick on the D+ v5 market math, indexes the program's events into the ledger, and keeps rates, claims and sent transactions. Each role has one leader: a Postgres row with a fencing token. | No port, no key. Its own database login. |
-| **signer** | Rebuilds each balance root from the ledger and publishes it with the operator key. Co-signs deposits and claims of embedded wallets as the fee payer. | The private network only. The only process with a server key. |
-| **PostgreSQL** | The ledger: balances, markets, requests. Every write is serializable. | No public network. Each process connects as its own login, with only the grants it uses. |
-| **migrate** | Runs first on each deploy, owns the schema, makes the three logins. | The only holder of the owner's URL. |
+- **api** is the only public part: the page, sign-in and orders.
+- **worker** runs the ticks of every market and reads the program's events
+  into the ledger.
+- **signer** is a separate service on the private network and the only one
+  with keys. It rebuilds the balance root from the ledger and publishes it.
 
-CI builds one image per process on `main`. A person starts each deploy. The
-treasury key is in the owner's wallet: no process of the server holds a key
-that holds money.
+No part of the server holds a key that holds money: the treasury key stays
+with the owner.
 
 ### The balance root
 
@@ -157,7 +154,7 @@ Every event is emitted through `emit_cpi!`.
 | --- | --- |
 | On-chain | Rust, Anchor 1.1.2, SPL Token and Token-2022, SBPF v3, event-CPI |
 | Client SDK | TypeScript, `@solana/kit`, Codama, `@noble/hashes` |
-| Server | Node, Hono, oRPC + OpenAPI, Zod, PostgreSQL (Kysely, serializable) |
+| Server | Node, TypeScript, Hono, oRPC + OpenAPI |
 | Web | React, Vite, TanStack Router, lightweight-charts |
 | Wallets | Privy embedded wallets, or your own |
 | Tests | LiteSVM (Rust and TypeScript), cargo-nextest, Vitest, cargo-deny, clippy |
@@ -216,6 +213,16 @@ The seven properties every build must hold, each with its hostile tests in
 
 Report a vulnerability to [security@r8rate.com](mailto:security@r8rate.com).
 The same contact is embedded in the binary as `security.txt`.
+
+## Roadmap
+
+- **Zero-knowledge proofs.** Today the program trusts the operator's root.
+  Next, every root comes with a proof that it follows from the trades, so the
+  program checks the math itself and no key can forge a balance.
+- **Public randomness.** Draws move to a committed seed and then to the drand
+  beacon, so anyone can check every roll and nobody can know one in advance.
+- **An exit nobody can block**, and a limit on how fast money can leave the
+  Vault.
 
 ## FAQ
 
